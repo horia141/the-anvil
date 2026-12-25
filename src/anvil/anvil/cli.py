@@ -16,21 +16,21 @@ from rich.text import Text
 from anvil.projects import (
     NotInitializedError,
     ProjectError,
-    create_project,
     find_initialized_project,
-    find_project,
-    remove_project,
 )
 from anvil.session import Outcome, Status
-from anvil.templates import DEFAULT_TEMPLATE, TemplateError, list_templates
+from anvil.templates import DEFAULT_TEMPLATE, TemplateError
 from anvil.terminal import TerminalInitializeUI, TerminalUI, count
 from anvil.use_case.ask import AskArgs, AskUseCase
+from anvil.use_case.create import CreateArgs, CreateUseCase
 from anvil.use_case.improve import ImproveArgs, ImproveUseCase
 from anvil.use_case.initialize import (
     InitializeArgs,
     InitializeError,
     InitializeUseCase,
 )
+from anvil.use_case.list_templates import ListTemplatesUseCase
+from anvil.use_case.remove import RemoveArgs, RemoveUseCase
 
 SECRETS_FILE = Path(__file__).resolve().parents[3] / "secrets" / "Config.secrets"
 
@@ -100,7 +100,7 @@ def templates() -> None:
     for heading in ("Template", "Version", "Description"):
         table.add_column(heading, header_style="dim")
     try:
-        for template in list_templates():
+        for template in ListTemplatesUseCase().execute():
             name = Text(template.name, style="bold")
             table.add_row(name, Text(template.version), Text(template.description))
     except TemplateError as error:
@@ -122,7 +122,7 @@ def create(
 ) -> None:
     """Create a new project from a template."""
     try:
-        path = create_project(project, template)
+        path = CreateUseCase().execute(CreateArgs(project, template))
     except ProjectError as error:
         raise typer.BadParameter(str(error), param_hint="PROJECT") from None
     except TemplateError as error:
@@ -227,17 +227,20 @@ def improve(
 def remove(project: Project) -> None:
     """Remove a project for good, after asking."""
     try:
-        path = find_project(project)
-        files = sum(1 for file in path.rglob("*") if not file.is_dir())
-        console.print(Text(f"This deletes {path}, with {count(files, 'file')} in it."))
-        console.print("It cannot be undone: the-works is not in git.", style="yellow")
-        if not Confirm.ask("Remove it?", console=console, default=False):
-            console.print("Nothing was removed.")
-            raise typer.Exit(1)
-        remove_project(project)
+        removed = RemoveUseCase(confirm_removal).execute(RemoveArgs(project))
     except ProjectError as error:
         raise typer.BadParameter(str(error), param_hint="PROJECT") from None
+    if not removed:
+        console.print("Nothing was removed.")
+        raise typer.Exit(1)
     console.print(Text(f"✔ Removed {project}", style="green"))
+
+
+def confirm_removal(path: Path, files: int) -> bool:
+    """Say what is about to be deleted, and ask whether to go on."""
+    console.print(Text(f"This deletes {path}, with {count(files, 'file')} in it."))
+    console.print("It cannot be undone: the-works is not in git.", style="yellow")
+    return Confirm.ask("Remove it?", console=console, default=False)
 
 
 def check_prompt(prompt: str) -> None:

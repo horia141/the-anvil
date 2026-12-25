@@ -20,10 +20,10 @@ person ── anvil command ── use case ── agent session ── Claude A
 
 - The **agent session** is the core, and is meant to outlast what is around it. It has
   one method for each way of using the agent, and knows nothing of terminals.
-- A **use case** is one thing that the Anvil can do with the agent. It can be as little as to
-  pass on a question, or take several steps, such as to have the agent describe something,
-  the user approve it, and the agent build it. It knows nothing of terminals either. Every
-  command that puts the agent to work goes through one.
+- A **use case** is one thing that the Anvil can do, and each command goes through one. It can
+  be as little as to list the templates, or take several steps, such as to have the agent
+  describe something, the user approve it, and the agent build it. It knows nothing of
+  terminals either.
 - The **terminal UI** shows what happens and passes on the user's answers. Another interface
   would take its place, without a change to the other two.
 - The **Claude Agent SDK** brings its own copy of Claude Code, which runs as a process of

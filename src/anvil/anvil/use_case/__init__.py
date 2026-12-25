@@ -1,1 +1,1 @@
-"""What the Anvil can do with its agent, for any interface."""
+"""What the Anvil can do, for any interface."""
