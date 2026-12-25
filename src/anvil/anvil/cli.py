@@ -1,6 +1,7 @@
 """The `anvil` command."""
 
 import math
+from collections.abc import Callable
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
@@ -13,23 +14,22 @@ from rich.prompt import Confirm
 from rich.table import Table
 from rich.text import Text
 
+from anvil.changes import ChangeStatus
 from anvil.projects import (
     NotInitializedError,
     ProjectError,
-    find_initialized_project,
+    find_project,
+    is_initialized,
 )
 from anvil.session import Outcome, Status
 from anvil.templates import DEFAULT_TEMPLATE, TemplateError
-from anvil.terminal import TerminalInitializeUI, TerminalUI, count
+from anvil.terminal import TerminalChangeUI, TerminalUI, count
 from anvil.use_case.ask import AskArgs, AskUseCase
 from anvil.use_case.create import CreateArgs, CreateUseCase
 from anvil.use_case.improve import ImproveArgs, ImproveUseCase
-from anvil.use_case.initialize import (
-    InitializeArgs,
-    InitializeError,
-    InitializeUseCase,
-)
+from anvil.use_case.initialize import InitializeArgs, InitializeUseCase
 from anvil.use_case.list_templates import ListTemplatesUseCase
+from anvil.use_case.make_change import ChangeError, ChangeResult
 from anvil.use_case.remove import RemoveArgs, RemoveUseCase
 
 SECRETS_FILE = Path(__file__).resolve().parents[3] / "secrets" / "Config.secrets"
@@ -37,29 +37,7 @@ SECRETS_FILE = Path(__file__).resolve().parents[3] / "secrets" / "Config.secrets
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
-PROJECT_HELP = "The name of a folder in the-works."
-
-
-def check_initialized(project: str) -> str:
-    """Refuse a project for which it is not settled yet what it should be."""
-    try:
-        find_initialized_project(project)
-    except NotInitializedError as error:
-        raise typer.BadParameter(
-            f"{error} First say what it should be with: anvil initialize {project}",
-            param_hint="PROJECT",
-        ) from None
-    except ProjectError as error:
-        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
-    return project
-
-
-Project = Annotated[str, typer.Argument(help=PROJECT_HELP)]
-# Improving checks this itself. It is also checked as an argument, so that nobody types a
-# prompt only to be refused after it.
-InitializedProject = Annotated[
-    str, typer.Argument(help=PROJECT_HELP, callback=check_initialized)
-]
+Project = Annotated[str, typer.Argument(help="The name of a folder in the-works.")]
 MaxBudgetUsd = Annotated[
     float,
     typer.Option(
@@ -155,26 +133,11 @@ def initialize(
     Asks for what the options leave out. An empty one is left to the template.
     """
     check_budget(max_budget_usd)
-    use_case = InitializeUseCase(TerminalInitializeUI(console))
+    use_case = InitializeUseCase(TerminalChangeUI(console))
     args = InitializeArgs(
         project, max_budget_usd, model.value, about, design, stack, legal
     )
-    try:
-        result = use_case.execute(args)
-    except ProjectError as error:
-        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
-    except InitializeError as error:
-        raise typer.BadParameter(str(error)) from None
-    except (KeyboardInterrupt, EOFError):
-        console.print(Text(f"\nStopped. {project} is not initialized.", style="yellow"))
-        raise typer.Exit(130) from None
-    if result.initialized and result.outcome.status is not Status.COMPLETED:
-        console.print(
-            "What it should be is settled, but not all of it is built. Go on with:"
-        )
-        prompt = "Build what the spec describes and is not there yet"
-        console.print(Text(f'anvil improve {project} --prompt "{prompt}"'))
-    exit_as(result.outcome)
+    run_change(project, partial(use_case.execute, args))
 
 
 @app.command()
@@ -202,25 +165,26 @@ def ask(
 
 @app.command()
 def improve(
-    project: InitializedProject,
+    project: Project,
     prompt: Annotated[
-        str,
-        typer.Option("--prompt", "-p", prompt=True, help="What to improve."),
-    ],
+        str | None,
+        typer.Option(
+            "--prompt", "-p", help="What should change. Asked for if left out."
+        ),
+    ] = None,
     max_budget_usd: MaxBudgetUsd = 1.0,
     model: ModelOption = DEFAULT_MODEL,
 ) -> None:
-    """Have an agent improve an initialized project, without supervision."""
-    check_prompt(prompt)
+    """Say what should change, approve how the agent puts it, and have it built.
+
+    Goes on with a change that was not finished, if you want that.
+    """
+    if prompt is not None:
+        check_prompt(prompt)
     check_budget(max_budget_usd)
-    use_case = ImproveUseCase(partial(TerminalUI, console))
-    try:
-        outcome = use_case.execute(
-            ImproveArgs(project, prompt, max_budget_usd, model.value)
-        )
-    except ProjectError as error:
-        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
-    exit_as(outcome)
+    use_case = ImproveUseCase(TerminalChangeUI(console))
+    args = ImproveArgs(project, max_budget_usd, model.value, prompt)
+    run_change(project, partial(use_case.execute, args))
 
 
 @app.command()
@@ -234,6 +198,47 @@ def remove(project: Project) -> None:
         console.print("Nothing was removed.")
         raise typer.Exit(1)
     console.print(Text(f"✔ Removed {project}", style="green"))
+
+
+def run_change(project: str, execute: Callable[[], ChangeResult]) -> None:
+    """Make a change to a project, say how to go on if it is not finished, and exit."""
+    try:
+        result = execute()
+    except NotInitializedError as error:
+        raise typer.BadParameter(
+            f"{error} First say what it should be with: anvil initialize {project}",
+            param_hint="PROJECT",
+        ) from None
+    except ProjectError as error:
+        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
+    except ChangeError as error:
+        raise typer.BadParameter(str(error)) from None
+    except (KeyboardInterrupt, EOFError):
+        console.print(Text("\nStopped. Nothing gets built yet.", style="yellow"))
+        show_how_to_go_on(project)
+        raise typer.Exit(130) from None
+    change = result.change
+    if change.status is ChangeStatus.DONE:
+        console.print(Text(f"✔ Made the change in {change.path}", style="green"))
+    else:
+        settled = change.status is ChangeStatus.APPROVED
+        console.print(
+            Text(
+                f"{change.path} is approved, but not all of it is built."
+                if settled
+                else f"{change.path} is not approved yet."
+            )
+        )
+        show_how_to_go_on(project)
+    exit_as(result.outcome)
+
+
+def show_how_to_go_on(project: str) -> None:
+    """Say which command goes on with a change that is not finished."""
+    # The first change is what initializes a project, once it is approved.
+    ready = is_initialized(find_project(project))
+    command = "improve" if ready else "initialize"
+    console.print(Text(f"Go on with: anvil {command} {project}"))
 
 
 def confirm_removal(path: Path, files: int) -> bool:

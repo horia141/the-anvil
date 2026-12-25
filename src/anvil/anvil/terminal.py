@@ -46,8 +46,9 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
+from anvil.changes import Change
 from anvil.session import Outcome, SessionConfig, Status
-from anvil.use_case.initialize import Files, Question
+from anvil.use_case.make_change import Question
 
 RESULT_LINES = 6
 DIFF_LINES = 30
@@ -474,8 +475,8 @@ class TerminalUI:
         return Group(*parts)
 
 
-class TerminalInitializeUI:
-    """An `InitializeUI` for a person at a terminal."""
+class TerminalChangeUI:
+    """A `ChangeUI` for a person at a terminal."""
 
     def __init__(self, console: Console) -> None:
         """Set up for this console."""
@@ -501,30 +502,37 @@ class TerminalInitializeUI:
             self._console.print("[red]This one is needed.[/]")
         return text
 
-    def review(self, part: str, files: Files) -> str | None:
-        """Print the files, and ask for a yes, or for what has to change."""
+    def choose_change(self, unfinished: list[Change]) -> Change | None:
+        """List the changes, and have the user pick one by its number, or a new one."""
         self._console.print()
-        self._console.rule(Text(part.capitalize(), style="bold"), style="dim")
-        if not files:
-            self._console.print(Text("There is nothing in here.", style="yellow"))
-        for path, text in files.items():
-            self._console.print()
-            self._console.print(Text(path, style="yellow"))
-            if text is None:
-                self._console.print(Text("Removed.", style="red"))
-            elif path.endswith(".md"):
-                self._console.print(Panel(Markdown(text), border_style="dim"))
-            else:
-                lexer = Path(path).suffix.lstrip(".") or "text"
-                self._console.print(
-                    Panel(Syntax(text, lexer, word_wrap=True), border_style="dim")
-                )
+        self._console.print(
+            Text("Not everything is finished yet.", style="bold magenta")
+        )
+        new = len(unfinished) + 1
+        for number, change in enumerate(unfinished, start=1):
+            self._console.print(
+                Text(f"  {number}. Go on with {change.path} ({change.status})")
+            )
+        self._console.print(Text(f"  {new}. Start a new one"))
+        numbers = [str(number) for number in range(1, new + 1)]
+        reply = Prompt.ask("Which one?", console=self._console, choices=numbers)
+        return None if reply == str(new) else unfinished[int(reply) - 1]
+
+    def review(self, title: str, text: str | None) -> str | None:
+        """Print the document, and ask for a yes, or for what has to change."""
+        self._console.print()
+        if text is None:
+            self._console.print(
+                Text(f"The change now does without the {title}.", style="yellow")
+            )
+        else:
+            self._console.print(Panel(Markdown(text), title=title, border_style="dim"))
         self._console.print()
         # No default, so that a stray Enter approves nothing.
-        if Confirm.ask(f"Approve the {part} part?", console=self._console):
+        if Confirm.ask(f"Approve the {title}?", console=self._console):
             return None
         return self.ask_text(
-            Question("What should change?", f"In the {part} part.", required=True)
+            Question("What should be different?", f"In the {title}.", required=True)
         )
 
     def open_session(self, config: SessionConfig) -> TerminalUI:

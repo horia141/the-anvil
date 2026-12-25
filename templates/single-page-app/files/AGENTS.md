@@ -11,6 +11,7 @@ An application that runs in the browser, and has no server of its own.
 | [`design`](design/README.md) | How the application looks and responds: colors, screens and states |
 | [`legal`](legal/README.md) | The license, the licenses of what it uses, and privacy |
 | `src` | The code, with a folder for each component |
+| `changes` | What was decided for each change, in a folder of its own. The Anvil adds them |
 | `mise.toml`, `root.mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Keeping them together
@@ -27,6 +28,8 @@ An application that runs in the browser, and has no server of its own.
 - In `legal`, keep the facts true, such as when a change adds a package, keeps something
   new in the browser, or sends data somewhere. The license is up to the owner: don't choose
   or change it unless you are asked to.
+- `changes` says how it got here, and the others what is true now. Each change is a record of
+  what was approved, so leave it as it is.
 - `README.md` says how to run the application, and how to check it.
 
 ## The code

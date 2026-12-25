@@ -1,11 +1,11 @@
 # The agent
 
-`anvil improve` starts a Claude agent in the folder of an
-[initialized](projects.md#initializing) project. It works alone until it is done, and
-doesn't ask before it changes files or runs commands.
+Once you have approved a [change](changes.md), a Claude agent builds it in the folder of the
+project. It works alone until it is done, and doesn't ask before it changes files or runs
+commands.
 
-It does ask when your request could mean quite different things. The more your
-prompt settles, the less it has to ask.
+It does ask when something could mean quite different things. The more the change settles, the
+less it has to ask.
 
 !!! warning "The agent is not isolated"
 
@@ -16,17 +16,16 @@ prompt settles, the less it has to ask.
 Python packages are kept apart, though. Each project gets a `.venv` of its own, so
 what the agent installs for one doesn't end up in the Anvil or in another project.
 
-## Asking instead of improving
+## Asking
 
 `anvil ask` starts an agent that can only search and read the files of the project. It
 has no tools to change files or run commands, and cannot read outside the project's
-folder. That is enforced, unlike the limits of `improve`.
+folder. That is enforced, unlike the limits of building.
 
-## Describing before building
+## Drafting
 
-The first part of [`anvil initialize`](projects.md#initializing) is in between. The agent can
-only read the project, and write in its `spec`, `design`, `stack` and `legal`. That is
-enforced too. Once you approve what it wrote, it works like `improve`.
+While it works out a [change](changes.md), the agent can only read the project, and write the
+three documents of that change. That is enforced too.
 
 ## How a run ends
 
@@ -41,8 +40,8 @@ enforced too. Once you approve what it wrote, it works like `improve`.
 
 Each command has a budget, of 1 USD unless you [change it](../settings.md). The agent
 stops once it has spent it. It can go slightly over, because the cost of a step is
-known only after it. `initialize` puts the agent to work several times, and the budget is for
-all of them together.
+known only after it. `initialize` and `improve` put the agent to work several times, and the
+budget is for all of them together.
 
 ## Models
 

@@ -14,9 +14,6 @@ WORKS_DIR = Path(__file__).resolve().parents[3] / "the-works"
 # of `the-works` and never looks like an option.
 NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
-# The folders that say what a project should be, in the order they are decided.
-DESCRIPTION = ("spec", "design", "stack", "legal")
-
 # What the Anvil knows about a project.
 STATE_FILE = "anvil.yaml"
 

@@ -23,6 +23,7 @@ package = false
 flavor = "mkdocs"
 # Lines can be as long as they need to be.
 disable = ["MD013"]
-exclude = [".venv", ".build-cache"]
+# What was approved for a change stays as it was.
+exclude = [".venv", ".build-cache", "changes"]
 # Otherwise a `.gitignore` in a folder above could have it skip every page.
 respect-gitignore = false

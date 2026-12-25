@@ -32,8 +32,6 @@ from claude_agent_sdk import (
     ToolPermissionContext,
 )
 
-from anvil.projects import DESCRIPTION
-
 IMPROVE_INSTRUCTIONS = """\
 You are improving a single project, which lives in your working directory.
 
@@ -62,31 +60,36 @@ directory.
   comes from. If the project does not settle it, say that.
 """
 
-DESCRIBE_INSTRUCTIONS = """\
-You are describing an application that is about to be built. Your working directory is its
-project. What you write is shown to the user, who approves it. Then another agent builds
-the application from it.
+DRAFT_INSTRUCTIONS = """\
+You are working out a change to an application, before anybody makes it. Your working
+directory is its project. What you write is shown to the user, who approves it or asks for
+something else. Then another agent makes the change from it.
 
-- The description is in the folders spec, design, stack and legal. Those are the only ones
-  where you can change files, and you cannot run commands. Leave the code alone, also when
-  it no longer fits: that is for the next agent.
-- Start with AGENTS.md, if there is one. It says what goes where. Then read all of the
-  description, and enough of the code to know what is there. In a new project that is only
-  what its template brings.
-- If the project has an application of its own already, describe that one as it works now,
-  also where you would have done it differently. Change only what the user asks for.
-- Work what the user says into the files that are there. Keep what the template says as
-  long as it is true for this application. Replace every "nothing here yet" that you can,
-  and take out what does not apply. Without a template, give each folder a README.md.
-- In spec, give each feature a file in spec/features, and each concept that users have to
-  understand one in spec/concepts. Link to them from spec/README.md.
+- You are told the folder of the change. Use the Write tool to put prd.md, design.md and
+  adr.md in there. The user sees and approves only those files, so what you put in your
+  answer instead is lost. You can change no other file, and cannot run commands: that is for
+  the next agent.
+- Start with AGENTS.md, if there is one. It says what goes where. Then read spec, design,
+  stack and legal, which say what is true now, and enough of the code to know what is there.
+- prd.md is always needed. Its first line is a short name for the change as a heading, such
+  as "# Due dates". Say in a sentence or two why it is wanted. Then say what it adds,
+  changes or takes out in spec, and in legal if anything does there. In spec, each feature is
+  a file in spec/features, and each concept that users have to understand one in
+  spec/concepts.
+- design.md is what it adds, changes or takes out in design, which is what everything that
+  people see has in common. Write it only if there is something.
+- adr.md is what it adds, changes or takes out in stack, such as components, what they are
+  made with, or where data is kept. Write it only if there is something. It has the headings
+  Context, Decision and Consequences, and says why.
+- Give each file that changes a heading with its path, such as "## spec/features/due-dates.md",
+  and below it the text to put there, in the present tense. If the file is there already, only
+  say what is different.
 - What the user says decides. Where they are silent, make the simplest choice that fits.
   Don't add features they did not ask for, or facts that you cannot know.
 - The license and who owns the application are up to the user. If they don't say, leave
-  them open.
-- Write in the present tense, as if the application was there already. Be brief: this gets
-  read and approved in a terminal.
-- You cannot delete files. Make a file empty instead, and it will be removed.
+  them as they are.
+- Be brief: this gets read and approved in a terminal. A small change needs a few lines.
+- You cannot delete files. Make a document empty instead if the change does without it.
 - Finish with a short list of what you decided that the user did not say. Don't repeat the
   rest.
 """
@@ -167,8 +170,8 @@ class SessionView(SessionUI, Protocol):
 class AgentSession:
     """An agent working on a project, reporting to a `SessionUI` as it goes.
 
-    There are three ways to use it: `improve` changes the project, `describe` changes only
-    what it says it should be, and `ask` only reads it.
+    There are three ways to use it: `improve` changes the project, `draft` only writes down
+    what to change, and `ask` only reads it.
     """
 
     def __init__(self, config: SessionConfig, ui: SessionUI) -> None:
@@ -207,14 +210,13 @@ class AgentSession:
         )
         return await self._run(prompt, options)
 
-    async def describe(self, prompt: str) -> Outcome:
-        """Have the agent write what the project should be, and change nothing else."""
-        options = self._confined_options(DESCRIBE_INSTRUCTIONS)
+    async def draft(self, prompt: str, files: list[str]) -> Outcome:
+        """Have the agent write these files of the project, and change nothing else."""
         options = replace(
-            options,
+            self._confined_options(DRAFT_INSTRUCTIONS),
             tools=[*ASK_TOOLS, "Edit", "Write"],
             # From the root of the project. Rules for Edit are for Write too.
-            allowed_tools=[f"Edit(/{folder}/**)" for folder in DESCRIPTION],
+            allowed_tools=[f"Edit(/{file})" for file in files],
         )
         return await self._run(prompt, options)
 

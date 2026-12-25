@@ -29,8 +29,9 @@ be made with, and what the legal aspects are. For the first one, "A small todo l
 can add todos and tick them off" is enough. You can leave the others empty. An empty line
 ends an answer.
 
-The agent then [describes the application](concepts/projects.md#initializing) and shows you
-what it wrote. Approve each part with `y`. With `n` you can say what to change.
+The agent then writes down [what it is going to make](concepts/changes.md), in up to three
+documents: a PRD, a design and an ADR. Approve each with `y`. With `n` you can say what should be
+different.
 
 Once you have approved everything, the agent builds it. Its work shows as it happens: what it
 says, the tools it uses, and its list of steps. It may ask you a question. Answer with the
@@ -44,9 +45,11 @@ At the end you see how it went, and what it cost.
 mise exec -- anvil improve todo --prompt "Add due dates"
 ```
 
-Do that for as long as there is something to improve.
+It goes the same way: the agent works it out, you approve it, and the agent builds it. Without
+`--prompt`, it asks what should change. Do that for as long as there is something to improve.
 
-To stop the agent early, press Ctrl-C. What it did until then stays.
+To stop early, press Ctrl-C. What is there until then stays, and the next `anvil improve` offers
+to go on with it.
 
 ## Try it
 

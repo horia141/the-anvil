@@ -1,91 +1,79 @@
-"""Tests for improving a project, with a scripted agent."""
+"""Tests for improving a project, with a scripted agent and user."""
 
 from pathlib import Path
-from types import TracebackType
-from typing import Any, Self
 
 import pytest
-from claude_agent_sdk import Message
 
 from anvil import projects
+from anvil.changes import ChangeStatus, list_changes, start_change
 from anvil.projects import NotInitializedError, ProjectError
-from anvil.session import Outcome, SessionConfig, Status
-from anvil.use_case import improve
+from anvil.use_case import make_change
+from anvil.use_case.fakes import FakeAgent, FakeUI, writes
 from anvil.use_case.improve import ImproveArgs, ImproveUseCase
+from anvil.use_case.make_change import ChangeError
 
-ARGS = ImproveArgs("demo", "Add tests", 0.5, "a-model")
 
-
-class FakeView:
-    """Records what happens, in order."""
-
-    interactive = True
-
-    def __init__(self) -> None:
-        self.events: list[object] = []
-
-    def __enter__(self) -> Self:
-        self.events.append("open")
-        return self
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        self.events.append("close")
-
-    def show(self, message: Message) -> None: ...
-
-    def ask(self, question: dict[str, Any]) -> str | list[str]:
-        return ""
-
-    def approve(self, tool: str, tool_input: dict[str, Any], reason: str) -> bool:
-        return False
-
-    def show_outcome(self, outcome: Outcome) -> None:
-        self.events.append(outcome)
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setattr(projects, "WORKS_DIR", tmp_path)
+    path = projects.create_project("demo")
+    projects.mark_initialized(path)
+    return path
 
 
 @pytest.fixture(autouse=True)
-def works(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr(projects, "WORKS_DIR", tmp_path)
-    return tmp_path
+def agent(monkeypatch: pytest.MonkeyPatch) -> FakeAgent:
+    fake = FakeAgent()
+    monkeypatch.setattr(make_change, "AgentSession", fake.session)
+    return fake
 
 
-@pytest.mark.parametrize("status", [Status.COMPLETED, Status.OUT_OF_BUDGET])
-def test_the_prompt_goes_to_the_agent(
-    status: Status, works: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.usefixtures("project")
+@pytest.mark.parametrize(
+    ("prompt", "asked", "brief"),
+    [("Add tests", [], "Add tests"), (None, ["What should change?"], "An answer")],
+)
+def test_it_makes_a_change(
+    prompt: str | None, asked: list[str], brief: str, agent: FakeAgent
 ) -> None:
-    view = FakeView()
-    outcome = Outcome(status)
-
-    class FakeSession:
-        def __init__(self, config: SessionConfig, ui: object) -> None:
-            assert config == SessionConfig(works / "demo", 0.5, "a-model")
-            assert ui is view
-
-        async def improve(self, prompt: str) -> Outcome:
-            view.events.append(prompt)
-            return outcome
-
-    monkeypatch.setattr(improve, "AgentSession", FakeSession)
-    projects.mark_initialized(projects.create_project("demo"))
-    assert ImproveUseCase(lambda _: view).execute(ARGS) is outcome
-    assert view.events == ["open", "Add tests", "close", outcome]
+    ui = FakeUI()
+    agent.turns = [writes(prd="# More tests")]
+    result = ImproveUseCase(ui).execute(ImproveArgs("demo", 0.5, "m", prompt))
+    assert ui.asked == asked
+    assert result.change.brief == brief
+    assert result.change.path == "changes/0001.more-tests"
+    assert result.change.status is ChangeStatus.DONE
+    assert agent.uses[0][1].max_budget_usd == 0.5
 
 
-def test_the_project_has_to_exist() -> None:
-    view = FakeView()
-    with pytest.raises(ProjectError):
-        ImproveUseCase(lambda _: view).execute(ARGS)
-    assert not view.events
+def test_it_can_go_on_with_a_change(project: Path, agent: FakeAgent) -> None:
+    start_change(project, "Older", "older")
+    ui = FakeUI()
+    ui.goes_on_with = "changes/0001.older"
+    result = ImproveUseCase(ui).execute(ImproveArgs("demo", 1.0, "m"))
+    assert not ui.asked
+    assert result.change.path == "changes/0001.older"
+    assert "Older" in agent.uses[0][2]
+    assert len(list_changes(project)) == 1
 
 
-def test_the_project_has_to_be_initialized() -> None:
-    view = FakeView()
-    projects.create_project("demo")
+def test_it_needs_to_know_what_should_change(project: Path, agent: FakeAgent) -> None:
+    with pytest.raises(ChangeError, match="empty"):
+        ImproveUseCase(FakeUI()).execute(ImproveArgs("demo", 1.0, "m", " "))
+    assert not agent.uses
+    assert not list_changes(project)
+
+
+def test_the_project_has_to_be_there_and_initialized(
+    project: Path, agent: FakeAgent
+) -> None:
+    projects.create_project("new")
+    ui = FakeUI()
     with pytest.raises(NotInitializedError):
-        ImproveUseCase(lambda _: view).execute(ARGS)
-    assert not view.events
+        ImproveUseCase(ui).execute(ImproveArgs("new", 1.0, "m"))
+    with pytest.raises(ProjectError):
+        ImproveUseCase(ui).execute(ImproveArgs("nope", 1.0, "m"))
+    # It is refused before it asks for anything.
+    assert not ui.asked
+    assert not agent.uses
+    assert project.is_dir()

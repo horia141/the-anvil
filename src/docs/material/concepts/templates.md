@@ -31,6 +31,7 @@ mise exec -- anvil create todo --template python-cli
 | `legal` | The license, privacy policy and the like. The agent leaves it to you, unless you ask |
 | `src` | The code |
 | `mise.toml` and `tasks` | The tools, and the [everyday tasks](projects.md#everyday-tasks) |
+| `changes` | What was decided for each [change](changes.md). It comes with the first one |
 | `README.md` | How to run the application |
 | `AGENTS.md` | What the agent has to know, such as to keep all of these up to date |
 | `anvil.yaml` | The template and version that the project came from, and whether it is [initialized](projects.md#initializing) |

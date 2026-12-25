@@ -214,9 +214,11 @@ def test_ctrl_c_at_a_question_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     assert status is Status.INTERRUPTED
 
 
-@pytest.mark.parametrize(
-    "use", [AgentSession.improve, AgentSession.describe, AgentSession.ask]
-)
+def draft(agent: AgentSession, prompt: str) -> Coroutine[Any, Any, session.Outcome]:
+    return agent.draft(prompt, ["changes/0001.x/prd.md", "changes/0001.x/adr.md"])
+
+
+@pytest.mark.parametrize("use", [AgentSession.improve, draft, AgentSession.ask])
 def test_the_config_reaches_the_agent(
     use: Callable[[AgentSession, str], Coroutine[Any, Any, session.Outcome]],
     monkeypatch: pytest.MonkeyPatch,
@@ -238,17 +240,15 @@ def test_asking_leaves_no_way_to_change_anything(
     assert options.setting_sources == []
 
 
-def test_describing_can_only_change_the_description(
+def test_drafting_can_only_write_the_files_it_is_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    options = options_of(AgentSession.describe, monkeypatch)
+    options = options_of(draft, monkeypatch)
     assert options.tools == ["Read", "Glob", "Grep", "Edit", "Write"]
     assert options.permission_mode == "dontAsk"
     assert options.allowed_tools == [
-        "Edit(/spec/**)",
-        "Edit(/design/**)",
-        "Edit(/stack/**)",
-        "Edit(/legal/**)",
+        "Edit(/changes/0001.x/prd.md)",
+        "Edit(/changes/0001.x/adr.md)",
     ]
     assert options.disallowed_tools == ["Read(~/.claude/**)"]
     assert options.setting_sources == []

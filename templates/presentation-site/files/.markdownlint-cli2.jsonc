@@ -2,5 +2,6 @@
   "config": {
     "MD013": false,
   },
-  "ignores": ["**/node_modules/**"],
+  // What was approved for a change stays as it was.
+  "ignores": ["**/node_modules/**", "changes/**"],
 }

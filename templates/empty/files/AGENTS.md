@@ -9,6 +9,7 @@
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | `src` | The code, with a folder for each component |
+| `changes` | What was decided for each change, in a folder of its own. The Anvil adds them |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Keeping them together
@@ -23,6 +24,8 @@
   read from the code stays there.
 - A concept is something that users have to understand. Not every entity in the code is
   one.
+- `changes` says how it got here, and the others what is true now. Each change is a record of
+  what was approved, so leave it as it is.
 - `README.md` says how to run the application, and how to check it.
 
 ## Checking your work

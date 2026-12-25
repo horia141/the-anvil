@@ -7,10 +7,13 @@ import pytest
 from typer.testing import CliRunner
 
 from anvil import cli, projects
+from anvil.changes import Change, ChangeStatus
 from anvil.session import Outcome, SessionConfig, Status
 from anvil.templates import find_template, list_templates
-from anvil.use_case import ask, improve
-from anvil.use_case.initialize import InitializeArgs, InitializeResult
+from anvil.use_case import ask, make_change
+from anvil.use_case.fakes import FakeUI
+from anvil.use_case.initialize import InitializeArgs
+from anvil.use_case.make_change import ChangeResult
 
 runner = CliRunner()
 
@@ -32,12 +35,20 @@ def works(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def runs(monkeypatch: pytest.MonkeyPatch) -> list[Run]:
-    """Stands in for the agent, and records what it was asked to do."""
+    """Stands in for the agent, and records what it was asked to do.
+
+    There is somebody at the terminal, who approves everything.
+    """
     recorded: list[Run] = []
 
     class FakeSession:
         def __init__(self, config: SessionConfig, ui: object) -> None:
             self.config = config
+
+        async def draft(self, prompt: str, files: list[str]) -> Outcome:
+            recorded.append(("draft", self.config, prompt))
+            (self.config.cwd / files[0]).write_text("# More tests")
+            return Outcome(Status.COMPLETED)
 
         async def improve(self, prompt: str) -> Outcome:
             recorded.append(("improve", self.config, prompt))
@@ -48,7 +59,8 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[Run]:
             return Outcome(Status.COMPLETED)
 
     monkeypatch.setattr(ask, "AgentSession", FakeSession)
-    monkeypatch.setattr(improve, "AgentSession", FakeSession)
+    monkeypatch.setattr(make_change, "AgentSession", FakeSession)
+    monkeypatch.setattr(cli, "TerminalChangeUI", lambda _: FakeUI())
     return recorded
 
 
@@ -160,7 +172,10 @@ def test_improve_takes_its_budget_from_the_environment(
     result = runner.invoke(cli.app, ["improve", "demo", "-p", "add tests"], env=env)
     assert result.exit_code == 0
     config = SessionConfig(demo, budget, "claude-haiku-5-5")
-    assert runs == [("improve", config, "add tests")]
+    assert [use for use, _, _ in runs] == ["draft", "improve"]
+    assert runs[0][1] == config
+    assert all("add tests" in prompt for _, _, prompt in runs)
+    assert "Made the change in changes/0001.more-tests" in result.output
 
 
 @pytest.mark.usefixtures("demo")
@@ -173,7 +188,7 @@ def test_improve_can_use_another_model(
 ) -> None:
     args = ["improve", "demo", "-p", "x", *extra]
     runner.invoke(cli.app, args, env={"ANVIL_MODEL": "claude-sonnet-5-6"})
-    assert [config.model for _, config, _ in runs] == [model]
+    assert {config.model for _, config, _ in runs} == {model}
 
 
 @pytest.mark.usefixtures("demo")
@@ -203,7 +218,7 @@ def test_settings_come_from_the_secrets_file_unless_in_the_environment(
 ) -> None:
     (tmp_path / "Config.secrets").write_text("ANVIL_MAX_BUDGET_USD=0.25\n")
     runner.invoke(cli.app, ["improve", "demo", "-p", "x"], env=env)
-    assert [config.max_budget_usd for _, config, _ in runs] == [budget]
+    assert runs[0][1].max_budget_usd == budget
 
 
 @pytest.mark.usefixtures("demo")
@@ -216,11 +231,17 @@ def test_improve_needs_a_real_budget(budget: str, runs: list[Run]) -> None:
 
 
 @pytest.mark.usefixtures("demo")
-@pytest.mark.parametrize("command", ["ask", "improve"])
-def test_each_command_uses_the_agent_its_own_way(command: str, runs: list[Run]) -> None:
-    result = runner.invoke(cli.app, [command, "demo", "-p", "what is this?"])
+def test_ask_passes_the_question_on(runs: list[Run]) -> None:
+    result = runner.invoke(cli.app, ["ask", "demo", "-p", "what is this?"])
     assert result.exit_code == 0
-    assert [(use, prompt) for use, _, prompt in runs] == [(command, "what is this?")]
+    assert [(use, prompt) for use, _, prompt in runs] == [("ask", "what is this?")]
+
+
+@pytest.mark.usefixtures("demo")
+def test_improve_needs_a_terminal() -> None:
+    result = runner.invoke(cli.app, ["improve", "demo", "-p", "x"])
+    assert result.exit_code == 2
+    assert "somebody at the terminal" in " ".join(result.output.split())
 
 
 @pytest.mark.parametrize("extra", [[], ["-p", "add tests"]])
@@ -235,8 +256,6 @@ def test_improve_needs_an_initialized_project(
     assert result.exit_code == 2
     assert "not initialized yet" in result.output
     assert "anvil initialize demo" in result.output
-    # It is refused before it asks for anything.
-    assert "Prompt:" not in result.output
     assert not runs
 
 
@@ -250,17 +269,25 @@ def test_ask_does_not_need_an_initialized_project(runs: list[Run]) -> None:
 def initializing(monkeypatch: pytest.MonkeyPatch) -> list[InitializeArgs]:
     """Stands in for the use case, and records what it was asked to do."""
     recorded: list[InitializeArgs] = []
+    path = projects.create_project("demo")
 
     class FakeUseCase:
         def __init__(self, ui: object) -> None: ...
 
-        def execute(self, args: InitializeArgs) -> InitializeResult:
+        def execute(self, args: InitializeArgs) -> ChangeResult:
             recorded.append(args)
             if args.about == "stop":
                 raise KeyboardInterrupt
-            failed = args.about == "fail"
-            status = Status.OUT_OF_BUDGET if failed else Status.COMPLETED
-            return InitializeResult(Outcome(status), initialized=True)
+            if args.about == "draft":
+                return result(Status.INTERRUPTED, ChangeStatus.DRAFT)
+            projects.mark_initialized(path)
+            if args.about == "fail":
+                return result(Status.OUT_OF_BUDGET, ChangeStatus.APPROVED)
+            return result(Status.COMPLETED, ChangeStatus.DONE)
+
+    def result(status: Status, change: ChangeStatus) -> ChangeResult:
+        folder = path / "changes" / "0001.initial"
+        return ChangeResult(Outcome(status), Change(folder, change, ""))
 
     monkeypatch.setattr(cli, "InitializeUseCase", FakeUseCase)
     return recorded
@@ -279,7 +306,12 @@ def test_initialize_passes_on_what_it_is_given(
 @pytest.mark.usefixtures("initializing")
 @pytest.mark.parametrize(
     ("about", "code", "said"),
-    [("stop", 130, "demo is not initialized"), ("fail", 1, "anvil improve demo")],
+    [
+        ("stop", 130, "Go on with: anvil initialize demo"),
+        ("draft", 130, "Go on with: anvil initialize demo"),
+        ("fail", 1, "Go on with: anvil improve demo"),
+        ("fine", 0, "Made the change in changes/0001.initial"),
+    ],
 )
 def test_initialize_says_what_is_left(about: str, code: int, said: str) -> None:
     result = runner.invoke(cli.app, ["initialize", "demo", "--about", about])

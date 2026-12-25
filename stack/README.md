@@ -22,8 +22,10 @@ person ── anvil command ── use case ── agent session ── Claude A
   one method for each way of using the agent, and knows nothing of terminals.
 - A **use case** is one thing that the Anvil can do, and each command goes through one. It can
   be as little as to list the templates, or take several steps, such as to have the agent
-  describe something, the user approve it, and the agent build it. It knows nothing of
+  work out a change, the user approve it, and the agent build it. It knows nothing of
   terminals either.
+- What the Anvil has to remember is in the project itself: `anvil.yaml` for the project, and a
+  folder in `changes` for each change. So a change can go on another day.
 - The **terminal UI** shows what happens and passes on the user's answers. Another interface
   would take its place, without a change to the other two.
 - The **Claude Agent SDK** brings its own copy of Claude Code, which runs as a process of

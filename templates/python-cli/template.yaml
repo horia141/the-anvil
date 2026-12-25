@@ -1,4 +1,4 @@
 ---
 name: python-cli
 description: A command line program in Python, with typer and rich. For scripts and tools used from a terminal.
-version: 0.1.0
+version: 0.2.0

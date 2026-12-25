@@ -26,6 +26,7 @@ nav:
   - Tutorial: tutorial.md
   - Concepts:
       - Projects: concepts/projects.md
+      - Changes: concepts/changes.md
       - Templates: concepts/templates.md
       - The agent: concepts/agent.md
   - Settings: settings.md

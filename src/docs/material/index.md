@@ -12,7 +12,7 @@ It is a command line program with six commands:
 | `anvil create` | Create a new project from a template |
 | `anvil initialize` | Say what a project should be, approve it, and have it built |
 | `anvil ask` | Have the agent answer a question about a project, without changing it |
-| `anvil improve` | Have the agent work on a project that is initialized |
+| `anvil improve` | Say what should change in a project, approve it, and have it built |
 | `anvil remove` | Remove a project, after asking |
 
 Start with the [tutorial](tutorial.md).

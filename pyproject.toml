@@ -88,7 +88,7 @@ testpaths = ["src"]
 data_file = ".build-cache/test/.coverage"
 branch = true
 source = ["src"]
-omit = ["*.test.py"]
+omit = ["*.test.py", "*/fakes.py"]
 
 [tool.coverage.report]
 # Without this, a file no test imports goes missing instead of counting as 0%.

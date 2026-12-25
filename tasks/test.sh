@@ -11,11 +11,12 @@ fi
 status=0
 pytest --cov --cov-report=term-missing --cov-report=html || status=$?
 
-# Every source file is to have a test file next to it: `foo.py` and `foo.test.py`.
+# Every source file is to have a test file next to it: `foo.py` and `foo.test.py`. What
+# stands in for something in several tests needs none.
 while IFS= read -r file; do
     [[ -f "$file" ]] || continue  # Deleted, but not yet in git.
     case "$file" in
-        */__init__.py | */conftest.py) ;;
+        */__init__.py | */conftest.py | */fakes.py) ;;
         *.test.py) [[ -f "${file%.test.py}.py" ]] || echo "No source file for $file" ;;
         *) [[ -f "${file%.py}.test.py" ]] || echo "No test file for $file" ;;
     esac

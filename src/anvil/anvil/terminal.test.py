@@ -20,16 +20,17 @@ from claude_agent_sdk import (
 )
 from rich.console import Console
 
+from anvil.changes import start_change
 from anvil.session import Outcome, SessionConfig, Status
 from anvil.terminal import (
-    TerminalInitializeUI,
+    TerminalChangeUI,
     TerminalUI,
     clip,
     format_duration,
     parse_answer,
     tool_headline,
 )
-from anvil.use_case.initialize import Question
+from anvil.use_case.make_change import Question
 
 
 @pytest.mark.parametrize(
@@ -172,8 +173,8 @@ def test_formatting() -> None:
 
 
 @pytest.fixture
-def initialize_ui() -> TerminalInitializeUI:
-    return TerminalInitializeUI(Console(file=io.StringIO(), width=100))
+def change_ui() -> TerminalChangeUI:
+    return TerminalChangeUI(Console(file=io.StringIO(), width=100))
 
 
 def types(monkeypatch: pytest.MonkeyPatch, *lines: str) -> None:
@@ -182,37 +183,62 @@ def types(monkeypatch: pytest.MonkeyPatch, *lines: str) -> None:
 
 
 def test_an_answer_can_have_several_lines(
-    initialize_ui: TerminalInitializeUI, monkeypatch: pytest.MonkeyPatch
+    change_ui: TerminalChangeUI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     types(monkeypatch, "A todo list.", "For me.", "", "Blue")
-    assert initialize_ui.ask_text(Question("What?", "Hint")) == "A todo list.\nFor me."
-    assert initialize_ui.ask_text(Question("Color?", "Hint")) == "Blue"
+    assert change_ui.ask_text(Question("What?", "Hint")) == "A todo list.\nFor me."
+    assert change_ui.ask_text(Question("Color?", "Hint")) == "Blue"
     with pytest.raises(EOFError):
-        initialize_ui.ask_text(Question("More?", "Hint"))
+        change_ui.ask_text(Question("More?", "Hint"))
 
 
 def test_an_answer_can_be_required(
-    initialize_ui: TerminalInitializeUI, monkeypatch: pytest.MonkeyPatch
+    change_ui: TerminalChangeUI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     types(monkeypatch, "", "", "Something", "")
-    assert initialize_ui.ask_text(Question("What?", "Hint", required=True))
+    assert change_ui.ask_text(Question("What?", "Hint", required=True))
     types(monkeypatch, "")
-    assert initialize_ui.ask_text(Question("What?", "Hint")) == ""
+    assert change_ui.ask_text(Question("What?", "Hint")) == ""
 
 
 @pytest.mark.parametrize(
     ("lines", "wish"), [(["y"], None), (["", "n", "Shorter", ""], "Shorter")]
 )
-def test_a_review_shows_the_files_and_asks(
+def test_a_review_shows_the_document_and_asks(
     lines: list[str],
     wish: str | None,
-    initialize_ui: TerminalInitializeUI,
+    change_ui: TerminalChangeUI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     types(monkeypatch, *lines)
-    files = {"spec/README.md": "It is a *list*.", "spec/old.md": None}
-    assert initialize_ui.review("spec", files) == wish
-    assert isinstance(initialize_ui._console.file, io.StringIO)
-    shown = initialize_ui._console.file.getvalue()
-    assert "It is a list." in shown
-    assert "spec/old.md\nRemoved." in shown
+    assert change_ui.review("PRD", "It is a *list*.") == wish
+    assert "It is a list." in shown(change_ui)
+
+
+def test_a_review_says_that_a_document_is_gone(
+    change_ui: TerminalChangeUI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    types(monkeypatch, "y")
+    assert change_ui.review("ADR", None) is None
+    assert "does without the ADR" in shown(change_ui)
+
+
+@pytest.mark.parametrize(("reply", "picked"), [("1", 0), ("2", 1), ("3", None)])
+def test_an_unfinished_change_can_be_picked(
+    reply: str,
+    picked: int | None,
+    change_ui: TerminalChangeUI,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unfinished = [start_change(tmp_path, "x", name) for name in ("one", "two")]
+    # Anything else is asked again.
+    types(monkeypatch, "", "7", reply)
+    expected = None if picked is None else unfinished[picked]
+    assert change_ui.choose_change(unfinished) == expected
+    assert "changes/0002.two (draft)" in shown(change_ui)
+
+
+def shown(change_ui: TerminalChangeUI) -> str:
+    assert isinstance(change_ui._console.file, io.StringIO)
+    return change_ui._console.file.getvalue()

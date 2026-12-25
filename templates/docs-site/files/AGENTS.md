@@ -12,6 +12,7 @@ A website made from Markdown files.
 | [`stack`](stack/README.md) | The components, how they are connected, and what they are made with |
 | [`design`](design/README.md) | How the pages are written, and how they look |
 | [`legal`](legal/README.md) | The license, the licenses of what it uses, and privacy |
+| `changes` | What was decided for each change, in a folder of its own. The Anvil adds them |
 | `mise.toml`, `root.mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Keeping them together
@@ -26,6 +27,8 @@ A website made from Markdown files.
 - In `legal`, keep the facts true, such as when a change adds a package, or has pages load
   something from another site. The license is up to the owner: don't choose or change it
   unless you are asked to.
+- `changes` says how it got here, and the others what is true now. Each change is a record of
+  what was approved, so leave it as it is.
 - `README.md` says how to work on the site.
 
 ## The pages

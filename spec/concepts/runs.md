@@ -1,8 +1,7 @@
 # Runs
 
-A run is the agent working on one request, in one project. [Ask](../features/ask.md) and
-[improve](../features/improve.md) each start one, and
-[initialize](../features/initialize.md) several. What follows is true of all of them.
+A run is the agent working on one request, in one project. [Ask](../features/ask.md) starts
+one, and a [change](changes.md) several. What follows is true of all of them.
 
 ## Limits
 
