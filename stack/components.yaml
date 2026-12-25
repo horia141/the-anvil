@@ -1,0 +1,57 @@
+---
+# What the Anvil is made of, and how the parts are connected. The README next to this
+# file says the rest in words. Versions are left to each component's pyproject.toml.
+
+components:
+  anvil:
+    type: cli-script
+    path: src/anvil
+    description: The `anvil` command, and the agent session at its core.
+    tech:
+      language: python
+      commands: typer
+      terminal-output: rich
+      agent: claude-agent-sdk
+      settings-file: python-dotenv
+      template-files: pyyaml
+    connections:
+      - to: templates
+        how: reads them, and copies one to make a new project
+      - to: claude-api
+        how: https, from the Claude Code process that the agent SDK starts
+      - to: projects
+        how: reads and writes the files, and runs commands in the folder
+
+  templates:
+    type: file-templates
+    path: templates
+    description: What new projects start from, with a folder for each type of application.
+    tech:
+      description: markdown and yaml
+      code: whatever the type of application is made with
+      tasks: mise
+      placeholders: only the name of the project, filled in by the anvil component
+    connections: []
+
+  docs:
+    type: static-site
+    path: src/docs
+    description: The docs site, for the people who use the Anvil.
+    tech:
+      language: markdown
+      generator: mkdocs
+      theme: mkdocs-material
+    connections:
+      - to: anvil
+        how: describes it to users, with no link between them when they run
+
+# What the components use, but is not part of the Anvil.
+external:
+  claude-api:
+    type: web-api
+    description: Runs the models. It needs a key, and bills by use.
+
+  projects:
+    type: folder
+    path: the-works
+    description: The projects that the Anvil works on, each in a folder of its own.

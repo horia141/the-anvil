@@ -1,0 +1,31 @@
+# The parts of `mise check` and `mise lint:fix`, which are in `tasks`.
+# Otherwise a `.gitignore` in a folder above could have oxlint skip every file.
+["root:lint:oxlint"]
+hide = true
+run = "oxlint --no-ignore=vcs"
+
+["root:lint:markdownlint"]
+hide = true
+run = "markdownlint-cli2 '**/*.md'"
+
+["root:lint:prettier"]
+hide = true
+run = "prettier --check ."
+
+["root:lint:tsc"]
+hide = true
+run = "cd src/site && react-router typegen && tsc"
+
+# One fixer at a time: they rewrite the same files.
+["root:fix:oxlint"]
+hide = true
+run = "oxlint --no-ignore=vcs --fix"
+
+["root:fix:prettier"]
+hide = true
+depends = ["root:fix:oxlint"]
+run = "prettier --write --list-different ."
+
+["root:fix:markdownlint"]
+hide = true
+run = "markdownlint-cli2 --fix '**/*.md'"

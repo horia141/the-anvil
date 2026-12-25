@@ -1,0 +1,36 @@
+---
+site_name: "{{name}}"
+docs_dir: pages
+site_dir: ../../.build-cache/docs
+
+# The menu follows the files and folders in `pages`. To choose the order yourself, list the
+# pages in a `nav` here. The tests then fail for a page that is not in it.
+
+theme:
+  name: material
+  # Use the fonts of the device, instead of loading them from Google.
+  font: false
+  features:
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+plugins:
+  - search
+
+# What makes the tests fail, besides a link to a page that is not there.
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn

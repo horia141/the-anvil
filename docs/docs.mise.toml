@@ -1,0 +1,19 @@
+["docs:fix:markdownlint"]
+hide = true
+run = "npx markdownlint-cli2 --fix 'docs/**/*.md'"
+
+["docs:fix"]
+description = "Fix docs module"
+depends = ["docs:fix:*"]
+run = "true"
+
+["docs:lint:markdownlint"]
+hide = true
+sources = ["docs/**/*.md", ".markdownlint-cli2.jsonc", "pnpm-lock.yaml"]
+outputs = { auto = true }
+run = "npx markdownlint-cli2 'docs/**/*.md'"
+
+["docs:lint"]
+description = "Check docs module"
+depends = ["docs:lint:*"]
+run = "true"

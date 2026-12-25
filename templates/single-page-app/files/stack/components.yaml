@@ -1,0 +1,22 @@
+---
+# For each component: its type, path, description, tech and connections.
+components:
+  webui:
+    type: single-page-app
+    path: src/webui
+    description: The application, which runs in the browser.
+    tech:
+      language: typescript
+      framework: react-router
+      user-interface: react
+      ui-components: material-ui
+      build: vite
+    connections:
+      - to: browser-storage
+        how: keeps what has to survive a reload
+
+# What the components use, but is not part of the application.
+external:
+  browser-storage:
+    type: storage
+    description: What the browser keeps for the application, on the device of the user.

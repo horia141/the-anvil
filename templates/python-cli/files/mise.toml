@@ -1,0 +1,10 @@
+[tools]
+python = "3.13"
+uv = "latest"
+
+[env]
+UV_PROJECT_ENVIRONMENT = "{{ config_root }}/.venv"
+_.python.venv = { path = ".venv", create = true }
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]

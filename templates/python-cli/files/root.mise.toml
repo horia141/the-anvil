@@ -1,0 +1,22 @@
+# The parts of `mise check` and `mise lint:fix`, which are in `tasks`.
+["root:lint:ruff"]
+hide = true
+run = "ruff check src"
+
+["root:lint:format"]
+hide = true
+run = "ruff format --check src"
+
+["root:lint:mypy"]
+hide = true
+run = "mypy"
+
+# One fixer at a time: they rewrite the same files.
+["root:fix:ruff"]
+hide = true
+run = "ruff check --fix src"
+
+["root:fix:format"]
+hide = true
+depends = ["root:fix:ruff"]
+run = "ruff format src"

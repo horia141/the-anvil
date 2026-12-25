@@ -1,0 +1,6 @@
+---
+# For each component: its type, path, description, tech and connections.
+components: {}
+
+# What the components use, but is not part of the application.
+external: {}

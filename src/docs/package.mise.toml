@@ -1,0 +1,25 @@
+["package:src:docs:fix:markdownlint"]
+hide = true
+run = "npx markdownlint-cli2 --fix 'src/docs/**/*.md'"
+
+["package:src:docs:fix"]
+description = "Fix src/docs module"
+depends = ["package:src:docs:fix:*"]
+run = "true"
+
+["package:src:docs:lint:markdownlint"]
+hide = true
+sources = ["src/docs/**/*.md", ".markdownlint-cli2.jsonc", "pnpm-lock.yaml"]
+outputs = { auto = true }
+run = "npx markdownlint-cli2 'src/docs/**/*.md'"
+
+["package:src:docs:lint:yamllint"]
+hide = true
+sources = ["src/docs/mkdocs.yml", ".yamllint", "uv.lock"]
+outputs = { auto = true }
+run = "yamllint --strict src/docs/mkdocs.yml"
+
+["package:src:docs:lint"]
+description = "Check src/docs module"
+depends = ["package:src:docs:lint:*"]
+run = "true"

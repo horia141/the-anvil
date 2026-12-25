@@ -1,0 +1,61 @@
+[project]
+name = "{{package}}"
+version = "0.1.0"
+description = "The {{name}} command."
+readme = "README.md"
+requires-python = ">=3.13,<4"
+# Keeps it from being published by accident. PyPI refuses packages with this.
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "rich>=15.0.0",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+"{{name}}" = "{{package}}.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{package}}"]
+exclude = ["*.test.py"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.mypy]
+strict = true
+files = ["src"]
+# There is no `__init__.py`, so mypy has to be told where the packages start.
+mypy_path = ["src"]
+explicit_package_bases = true
+warn_unreachable = true
+pretty = true
+
+[tool.ruff]
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "N", "B", "A", "D", "S", "UP", "PT", "PTH", "RUF"]
+# The formatter handles the line length (E501), and `foo.test` is no module name (N999).
+ignore = ["E501", "N999"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are made of asserts, and their names say what they do.
+"*.test.py" = ["S101", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pytest.ini_options]
+# Tests sit next to their source: `foo.py` is tested by `foo.test.py`. That is no module
+# name, so pytest has to import them by path.
+python_files = "*.test.py"
+addopts = "--import-mode=importlib"
+testpaths = ["src"]

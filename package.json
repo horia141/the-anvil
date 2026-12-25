@@ -1,0 +1,11 @@
+{
+  "name": "the-anvil",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "markdownlint-cli2": "^0.25.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  }
+}

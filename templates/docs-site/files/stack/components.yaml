@@ -1,0 +1,15 @@
+---
+# For each component: its type, path, description, tech and connections.
+components:
+  docs:
+    type: static-site
+    path: src/docs
+    description: The site, made from the Markdown files in its `pages` folder.
+    tech:
+      language: markdown
+      generator: mkdocs
+      theme: mkdocs-material
+    connections: []
+
+# What the components use, but is not part of the site.
+external: {}

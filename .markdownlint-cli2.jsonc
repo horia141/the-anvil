@@ -1,0 +1,7 @@
+{
+  "config": {
+    "MD013": false,
+    // Takes the text of a Material admonition for an indented code block.
+    "MD046": false
+  }
+}

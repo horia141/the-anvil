@@ -1,0 +1,10 @@
+# The tools that the application needs, and the versions of them.
+[tools]
+
+[env]
+# The Anvil sets this for its own Python packages, and mise passes it on to the folders
+# below. Without this line, uv would put the packages of this project there too.
+UV_PROJECT_ENVIRONMENT = ""
+
+[task_config]
+includes = ["tasks"]

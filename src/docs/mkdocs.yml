@@ -1,0 +1,34 @@
+---
+site_name: The Anvil
+site_description: Create projects and have an agent improve them
+docs_dir: material
+
+theme:
+  name: material
+  # Use the fonts of the device, instead of loading them from Google.
+  font: false
+  features:
+    - navigation.instant
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Tutorial: tutorial.md
+  - Concepts:
+      - Projects: concepts/projects.md
+      - Templates: concepts/templates.md
+      - The agent: concepts/agent.md
+  - Settings: settings.md
+
+plugins:
+  - search

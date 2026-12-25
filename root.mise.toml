@@ -1,0 +1,60 @@
+["root:install:pyproject"]
+hide = true
+sources = ["pyproject.toml", "src/**/pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "uv sync --all-packages --active"
+
+["root:install:pnpm"]
+hide = true
+sources = ["package.json", "pnpm-lock.yaml"]
+outputs = { auto = true }
+run = "pnpm install"
+
+["root:install"]
+description = "Install the Python and TypeScript tooling"
+depends = ["root:install:*"]
+
+["root:fix:prettier"]
+hide = true
+run = "npx prettier --write --list-different package.json"
+
+["root:fix:markdownlint"]
+hide = true
+run = "npx markdownlint-cli2 --fix AGENTS.md '{spec,stack,design,legal,templates}/**/*.md'"
+
+["root:fix"]
+description = "Fix the root"
+depends = ["root:fix:*"]
+run = "true"
+
+["root:lint:prettier"]
+hide = true
+sources = ["package.json", "pnpm-lock.yaml"]
+outputs = { auto = true }
+run = "npx prettier --check package.json"
+
+["root:lint:markdownlint"]
+hide = true
+sources = [
+    "AGENTS.md",
+    "spec/**/*.md",
+    "stack/**/*.md",
+    "design/**/*.md",
+    "legal/**/*.md",
+    "templates/**/*.md",
+    ".markdownlint-cli2.jsonc",
+    "pnpm-lock.yaml",
+]
+outputs = { auto = true }
+run = "npx markdownlint-cli2 AGENTS.md '{spec,stack,design,legal,templates}/**/*.md'"
+
+["root:lint:yamllint"]
+hide = true
+sources = ["stack/**/*.yaml", "templates/**/*.yaml", "templates/**/*.yml", ".yamllint", "uv.lock"]
+outputs = { auto = true }
+run = "yamllint --strict stack templates"
+
+["root:lint"]
+description = "Check the root"
+depends = ["root:lint:*"]
+run = "true"

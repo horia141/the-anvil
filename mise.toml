@@ -1,0 +1,22 @@
+[settings]
+python.uv_venv_auto = false
+
+[tools]
+node = "22.23.3"
+pnpm = "10"
+python = "3.13.0"
+shellcheck = "latest"
+uv = "latest"
+
+[env]
+UV_PROJECT_ENVIRONMENT = "{{ config_root }}/.build-cache/venv"
+_.python.venv = { path = ".build-cache/venv", create = true }
+
+[task_config]
+includes = [
+    "tasks",
+    "root.mise.toml",
+    "docs/docs.mise.toml",
+    "src/anvil/package.mise.toml",
+    "src/docs/package.mise.toml",
+]

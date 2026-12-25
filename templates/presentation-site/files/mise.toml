@@ -1,0 +1,9 @@
+[tools]
+node = "22"
+pnpm = "10"
+
+[env]
+_.path = ["{{ config_root }}/node_modules/.bin"]
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]

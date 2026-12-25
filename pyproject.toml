@@ -1,0 +1,98 @@
+[project]
+name = "the-anvil"
+version = "0.1.0"
+requires-python = ">=3.13,<4"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "src/anvil",
+    "src/docs",
+]
+# Each project in there stands alone. Without this, `uv init` adds it to `members`.
+exclude = ["the-works/*"]
+
+[dependency-groups]
+dev = [
+    "autoflake>=2.4.0",
+    "bandit>=1.9.4",
+    "black>=26.12.0",
+    "mypy>=2.5.0",
+    "pydocstyle>=6.3.0",
+    "pyflakes>=4.1.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261223",
+    "yamllint>=1.38.0",
+]
+
+# From here on is the config of the tools, which all components share.
+
+[tool.mypy]
+strict = true
+files = ["src"]
+# The packages have no `__init__.py`, so mypy has to be told where they start: in
+# the folder of each component.
+mypy_path = [
+    "src/anvil",
+]
+explicit_package_bases = true
+disallow_any_explicit = true
+warn_unreachable = true
+pretty = true
+
+# The input of a tool can be anything, and tests stand in for anything.
+[[tool.mypy.overrides]]
+module = ["anvil.session", "anvil.terminal", "anvil.*.test"]
+disallow_any_explicit = false
+
+[tool.ruff]
+cache-dir = ".build-cache/ruff"
+# Tells our own packages from others when sorting imports.
+src = ["src/*"]
+
+[tool.ruff.lint]
+select = [
+    "F", "E", "W", "I", "N", "YTT", "BLE", "B", "A", "DTZ", "T10", "EXE", "ICN", "G",
+    "PIE", "PYI", "PT", "Q", "RSE", "TID", "PTH", "PLC", "PLE", "RUF",
+]
+# Black handles the line length (E501), and `foo.test` is no module name (N999).
+ignore = ["E501", "N999"]
+
+[tool.autoflake]
+recursive = true
+remove-all-unused-imports = true
+in-place = true
+
+[tool.bandit]
+# Tests are made of asserts.
+skips = ["B101"]
+
+[tool.pydocstyle]
+convention = "google"
+match = '^(?!.*\.test\.py$).*\.py$'
+
+[tool.pytest.ini_options]
+# Tests sit next to their source: `foo.py` is tested by `foo.test.py`. That is no
+# module name, so pytest has to import them by path. Packages must not have an
+# `__init__.py`: with one, pytest takes `foo.test` for a submodule of `foo`, and
+# importing the real `foo` breaks.
+python_files = "*.test.py"
+addopts = "--import-mode=importlib"
+testpaths = ["src"]
+
+[tool.coverage.run]
+data_file = ".build-cache/test/.coverage"
+branch = true
+source = ["src"]
+omit = ["*.test.py"]
+
+[tool.coverage.report]
+# Without this, a file no test imports goes missing instead of counting as 0%.
+include_namespace_packages = true
+
+[tool.coverage.html]
+directory = ".build-cache/test/coverage"

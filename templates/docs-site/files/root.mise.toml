@@ -1,0 +1,12 @@
+# The parts of `mise check` and `mise lint:fix`, which are in `tasks`.
+["root:lint:rumdl"]
+hide = true
+run = "rumdl check ."
+
+["root:lint:yamllint"]
+hide = true
+run = "yamllint --strict stack src"
+
+["root:fix:rumdl"]
+hide = true
+run = "rumdl check --fix ."

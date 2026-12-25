@@ -1,0 +1,15 @@
+---
+# For each component: its type, path, description, tech and connections.
+components:
+  "{{package}}":
+    type: cli-script
+    path: src/{{package}}
+    description: The `{{name}}` command.
+    tech:
+      language: python
+      commands: typer
+      terminal-output: rich
+    connections: []
+
+# What the components use, but is not part of the program.
+external: {}

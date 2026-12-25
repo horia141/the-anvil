@@ -1,0 +1,69 @@
+# One fixer at a time: they all rewrite the same files.
+["package:src:anvil:fix:autoflake"]
+hide = true
+run = "autoflake src/anvil"
+
+["package:src:anvil:fix:ruff"]
+hide = true
+depends = ["package:src:anvil:fix:autoflake"]
+run = "ruff check --fix src/anvil"
+
+["package:src:anvil:fix:black"]
+hide = true
+depends = ["package:src:anvil:fix:ruff"]
+run = "black src/anvil"
+
+["package:src:anvil:fix"]
+description = "Fix src/anvil module"
+depends = ["package:src:anvil:fix:*"]
+run = "true"
+
+["package:src:anvil:lint:mypy"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "mypy src/anvil"
+
+["package:src:anvil:lint:ruff"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "ruff check src/anvil"
+
+["package:src:anvil:lint:black"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "black --check src/anvil"
+
+["package:src:anvil:lint:pyflakes"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "pyflakes src/anvil"
+
+["package:src:anvil:lint:bandit"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "bandit --quiet --configfile=pyproject.toml -r src/anvil"
+
+["package:src:anvil:lint:pydocstyle"]
+hide = true
+sources = ["src/anvil/**/*.py", "pyproject.toml", "uv.lock"]
+outputs = { auto = true }
+run = "pydocstyle src/anvil"
+
+["package:src:anvil:lint"]
+description = "Check src/anvil module"
+depends = ["package:src:anvil:lint:*"]
+run = "true"
+
+["package:src:anvil:test:pytest"]
+hide = true
+run = "pytest src/anvil"
+
+["package:src:anvil:test"]
+description = "Run the tests of src/anvil"
+depends = ["package:src:anvil:test:*"]
+run = "true"

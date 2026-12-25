@@ -1,0 +1,5 @@
+# markdownlint checks these.
+*.md
+pnpm-lock.yaml
+src/site/build
+.react-router

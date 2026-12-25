@@ -1,0 +1,17 @@
+---
+# For each component: its type, path, description, tech and connections.
+components:
+  site:
+    type: static-site
+    path: src/site
+    description: The site, with every page made when it is built.
+    tech:
+      language: typescript
+      framework: react-router
+      user-interface: react
+      styles: css
+      build: vite
+    connections: []
+
+# What the components use, but is not part of the site.
+external: {}
