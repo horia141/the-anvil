@@ -16,7 +16,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from typing import Any, Protocol
+from types import TracebackType
+from typing import Any, Protocol, Self
 
 from claude_agent_sdk import (
     CanUseToolShadowedWarning,
@@ -143,6 +144,24 @@ class SessionConfig:
     cwd: Path
     max_budget_usd: float
     model: str
+
+
+class SessionView(SessionUI, Protocol):
+    """Shows one run of the agent, from start to end."""
+
+    def __enter__(self) -> Self:
+        """Start showing it."""
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Stop showing it."""
+
+    def show_outcome(self, outcome: Outcome) -> None:
+        """Show how it ended. Called once it is over."""
 
 
 class AgentSession:

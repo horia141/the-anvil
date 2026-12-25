@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 from anvil import cli, projects
 from anvil.session import Outcome, SessionConfig, Status
 from anvil.templates import find_template, list_templates
+from anvil.use_case import ask, improve
 from anvil.use_case.initialize import InitializeArgs, InitializeResult
 
 runner = CliRunner()
@@ -46,7 +47,8 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[Run]:
             recorded.append(("ask", self.config, question))
             return Outcome(Status.COMPLETED)
 
-    monkeypatch.setattr(cli, "AgentSession", FakeSession)
+    monkeypatch.setattr(ask, "AgentSession", FakeSession)
+    monkeypatch.setattr(improve, "AgentSession", FakeSession)
     return recorded
 
 

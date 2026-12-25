@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from anvil import projects
-from anvil.projects import ProjectError
+from anvil.projects import NotInitializedError, ProjectError
 from anvil.templates import find_template
 
 
@@ -32,6 +32,13 @@ def test_marking_keeps_the_rest(project: Path) -> None:
     projects.mark_initialized(project)
     assert projects.is_initialized(project)
     assert yaml.safe_load(source.read_text()) == before | {"initialized": True}
+
+
+def test_only_an_initialized_project_is_found_as_one(project: Path) -> None:
+    with pytest.raises(NotInitializedError):
+        projects.find_initialized_project("demo")
+    projects.mark_initialized(project)
+    assert projects.find_initialized_project("demo") == project
 
 
 @pytest.mark.parametrize("state", [None, "", "template: {name: empty}\n"])

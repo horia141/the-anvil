@@ -1,9 +1,8 @@
 """The `anvil` command."""
 
-import asyncio
 import math
-from collections.abc import Callable, Coroutine
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 
@@ -15,15 +14,18 @@ from rich.table import Table
 from rich.text import Text
 
 from anvil.projects import (
+    NotInitializedError,
     ProjectError,
     create_project,
+    find_initialized_project,
     find_project,
-    is_initialized,
     remove_project,
 )
-from anvil.session import AgentSession, Outcome, SessionConfig, Status
+from anvil.session import Outcome, Status
 from anvil.templates import DEFAULT_TEMPLATE, TemplateError, list_templates
 from anvil.terminal import TerminalInitializeUI, TerminalUI, count
+from anvil.use_case.ask import AskArgs, AskUseCase
+from anvil.use_case.improve import ImproveArgs, ImproveUseCase
 from anvil.use_case.initialize import (
     InitializeArgs,
     InitializeError,
@@ -41,20 +43,20 @@ PROJECT_HELP = "The name of a folder in the-works."
 def check_initialized(project: str) -> str:
     """Refuse a project for which it is not settled yet what it should be."""
     try:
-        initialized = is_initialized(find_project(project))
+        find_initialized_project(project)
+    except NotInitializedError as error:
+        raise typer.BadParameter(
+            f"{error} First say what it should be with: anvil initialize {project}",
+            param_hint="PROJECT",
+        ) from None
     except ProjectError as error:
         raise typer.BadParameter(str(error), param_hint="PROJECT") from None
-    if not initialized:
-        raise typer.BadParameter(
-            f"'{project}' is not initialized yet. First say what it should be with: "
-            f"anvil initialize {project}",
-            param_hint="PROJECT",
-        )
     return project
 
 
 Project = Annotated[str, typer.Argument(help=PROJECT_HELP)]
-# Checked as an argument, so that nobody types a prompt only to be refused after it.
+# Improving checks this itself. It is also checked as an argument, so that nobody types a
+# prompt only to be refused after it.
 InitializedProject = Annotated[
     str, typer.Argument(help=PROJECT_HELP, callback=check_initialized)
 ]
@@ -186,7 +188,16 @@ def ask(
     model: ModelOption = DEFAULT_MODEL,
 ) -> None:
     """Have an agent answer a question about a project, without changing it."""
-    run_agent(AgentSession.ask, project, prompt, max_budget_usd, model)
+    check_prompt(prompt)
+    check_budget(max_budget_usd)
+    use_case = AskUseCase(partial(TerminalUI, console))
+    try:
+        outcome = use_case.execute(
+            AskArgs(project, prompt, max_budget_usd, model.value)
+        )
+    except ProjectError as error:
+        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
+    exit_as(outcome)
 
 
 @app.command()
@@ -200,7 +211,16 @@ def improve(
     model: ModelOption = DEFAULT_MODEL,
 ) -> None:
     """Have an agent improve an initialized project, without supervision."""
-    run_agent(AgentSession.improve, project, prompt, max_budget_usd, model)
+    check_prompt(prompt)
+    check_budget(max_budget_usd)
+    use_case = ImproveUseCase(partial(TerminalUI, console))
+    try:
+        outcome = use_case.execute(
+            ImproveArgs(project, prompt, max_budget_usd, model.value)
+        )
+    except ProjectError as error:
+        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
+    exit_as(outcome)
 
 
 @app.command()
@@ -220,28 +240,10 @@ def remove(project: Project) -> None:
     console.print(Text(f"✔ Removed {project}", style="green"))
 
 
-def run_agent(
-    use: Callable[[AgentSession, str], Coroutine[None, None, Outcome]],
-    project: str,
-    prompt: str,
-    max_budget_usd: float,
-    model: Model,
-) -> None:
-    """Use an agent on a project, and exit with a code that says how it went."""
-    try:
-        path = find_project(project)
-    except ProjectError as error:
-        raise typer.BadParameter(str(error), param_hint="PROJECT") from None
+def check_prompt(prompt: str) -> None:
+    """Refuse a prompt that says nothing."""
     if not prompt.strip():
         raise typer.BadParameter("It cannot be empty.", param_hint="--prompt")
-    check_budget(max_budget_usd)
-
-    config = SessionConfig(path, max_budget_usd, model.value)
-    ui = TerminalUI(console, config)
-    with ui:
-        outcome = asyncio.run(use(AgentSession(config, ui), prompt))
-    ui.show_outcome(outcome)
-    exit_as(outcome)
 
 
 def check_budget(max_budget_usd: float) -> None:

@@ -25,6 +25,10 @@ class ProjectError(Exception):
     """Something is wrong with a project, in words meant for the user."""
 
 
+class NotInitializedError(ProjectError):
+    """It is not settled yet what a project should be."""
+
+
 def project_path(name: str) -> Path:
     """Where a project with this name goes, whether or not it exists."""
     if not NAME_PATTERN.fullmatch(name):
@@ -77,6 +81,14 @@ def is_initialized(project: Path) -> bool:
             f"`initialized` in {project / STATE_FILE} has to be true or false."
         )
     return initialized
+
+
+def find_initialized_project(name: str) -> Path:
+    """The folder of an existing project, if it is settled what it should be."""
+    path = find_project(name)
+    if not is_initialized(path):
+        raise NotInitializedError(f"'{name}' is not initialized yet.")
+    return path
 
 
 def mark_initialized(project: Path) -> None:

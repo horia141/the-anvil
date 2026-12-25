@@ -8,8 +8,7 @@ import asyncio
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from pathlib import Path
-from types import TracebackType
-from typing import Protocol, Self
+from typing import Protocol
 
 from anvil.projects import (
     DESCRIPTION,
@@ -18,7 +17,7 @@ from anvil.projects import (
     is_initialized,
     mark_initialized,
 )
-from anvil.session import AgentSession, Outcome, SessionConfig, SessionUI, Status
+from anvil.session import AgentSession, Outcome, SessionConfig, SessionView, Status
 
 # The text of each file, by its path in the project. `None` if it was removed.
 type Files = dict[str, str | None]
@@ -77,24 +76,6 @@ class InitializeResult:
 
     outcome: Outcome
     initialized: bool
-
-
-class SessionView(SessionUI, Protocol):
-    """Shows one run of the agent, from start to end."""
-
-    def __enter__(self) -> Self:
-        """Start showing it."""
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        """Stop showing it."""
-
-    def show_outcome(self, outcome: Outcome) -> None:
-        """Show how it ended. Called once it is over."""
 
 
 class InitializeUI(Protocol):
